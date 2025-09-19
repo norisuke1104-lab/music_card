@@ -22,16 +22,78 @@
             transform: translateY(-5px);
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
+        #selection-area {
+            position: relative;
+            overflow: hidden;
+        }
+        #selection-area .card {
+            position: absolute;
+            cursor: grab;
+        }
+        #selection-area .card:active {
+            cursor: grabbing;
+            z-index: 10;
+        }
         #selection-area.drag-over { border-color: #4299e1; background-color: #ebf8ff; }
+        #login-modal.hidden { display: none; }
     </style>
 </head>
 <body class="bg-gray-100 text-gray-800 p-4 md:p-8">
 
-    <div class="max-w-7xl mx-auto">
-        <header class="text-center mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-gray-700">音楽鑑賞カード選択ツール</h1>
+    <!-- ===== ログインモーダル ===== -->
+    <div id="login-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-2xl text-center w-11/12 max-w-md">
+            <h2 class="text-2xl font-bold mb-4">ようこそ！</h2>
+            <p class="text-gray-600 mb-6">あなたの名前を入力してください。<br>追加したカードがこのブラウザに保存されます。</p>
+            <input type="text" id="username-input" class="w-full border-2 border-gray-300 rounded-md p-3 text-lg text-center focus:border-blue-500 focus:ring-blue-500 transition" placeholder="なまえ">
+            <button id="login-button" class="w-full mt-6 bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors">はじめる</button>
+            <p class="text-xs text-gray-400 mt-4">※同じブラウザで開くと、次回から自動であなたのカードが読み込まれます。</p>
+        </div>
+    </div>
+    
+    <div id="app-container" class="max-w-7xl mx-auto hidden">
+        <header class="text-center mb-4">
+            <div class="flex justify-between items-center flex-wrap gap-y-2">
+                <div id="user-info" class="text-left text-sm"></div>
+                <button id="export-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-2 text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>追加した言葉を書き出す (.csv)</span>
+                </button>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-700 mt-4">音楽鑑賞カード選択ツール</h1>
             <p class="text-gray-500 mt-2">音楽を聴いて感じたことや、聴き取ったことに合うカードを選んでみよう。</p>
         </header>
+
+        <!-- 「選んだカード」セクション -->
+        <section class="mb-10 pt-6 border-t-2 border-gray-300">
+            <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
+                <h2 class="text-2xl font-bold text-gray-700">選んだカード（自由に動かして配置できます）</h2>
+                <div class="flex gap-2 flex-wrap justify-end">
+                    <button id="save-layout-button" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        <span>配置を履歴に保存</span>
+                    </button>
+                    <button id="screenshot-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        <span>画像として保存</span>
+                    </button>
+                    <button id="clear-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        すべて消す
+                    </button>
+                </div>
+            </div>
+            <div id="selection-area" class="min-h-[250px] bg-white rounded-xl shadow-inner border-2 border-dashed border-gray-300 p-4 flex flex-wrap gap-2 items-start transition-colors">
+                <p id="selection-placeholder" class="text-gray-400 self-center w-full text-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">下のカードをクリック（またはドラッグ＆ドロップ）して、ここに追加します。</p>
+            </div>
+        </section>
+
+        <!-- 保存した配置セクション -->
+        <section id="saved-layouts-section" class="mb-10">
+            <h3 class="text-xl font-bold text-gray-700">保存した配置</h3>
+            <div id="saved-layouts-list" class="mt-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <p id="saved-layouts-placeholder" class="text-gray-500 col-span-full">保存された配置はありません。「配置を履歴に保存」ボタンで記録できます。</p>
+            </div>
+        </section>
 
         <main id="card-banks" class="space-y-8">
             <div id="loading-state" class="text-center py-10">
@@ -43,24 +105,6 @@
                 <p class="text-sm">GoogleスプレッドシートのURL、共有設定、ヘッダー名が正しいか確認してください。</p>
             </div>
         </main>
-
-        <footer class="mt-10 pt-6 border-t-2 border-gray-300">
-            <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
-                <h2 class="text-2xl font-bold text-gray-700">選んだカード</h2>
-                <div class="flex gap-2">
-                    <button id="screenshot-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                        <span>選んだカードを保存</span>
-                    </button>
-                    <button id="clear-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
-                        すべて消す
-                    </button>
-                </div>
-            </div>
-            <div id="selection-area" class="min-h-[150px] bg-white rounded-xl shadow-inner border-2 border-dashed border-gray-300 p-4 flex flex-wrap gap-2 items-start transition-colors">
-                <p id="selection-placeholder" class="text-gray-400 self-center w-full text-center">上のカードをクリック（またはドラッグ＆ドロップ）して、ここに追加します。</p>
-            </div>
-        </footer>
     </div>
 
     <script>
@@ -68,6 +112,15 @@
         const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRyg4pnXnznW3zuxlmaDTE-BIjpk-JL8KsgvFwcLY2-en7dfyJHh1ybSJ0-Ze34J-V-Lme_oO08E2o0/pub?output=csv';
 
         // --- DOM要素 ---
+        const loginModal = document.getElementById('login-modal');
+        const usernameInput = document.getElementById('username-input');
+        const loginButton = document.getElementById('login-button');
+        const appContainer = document.getElementById('app-container');
+        const userInfo = document.getElementById('user-info');
+        const exportButton = document.getElementById('export-button');
+        const saveLayoutButton = document.getElementById('save-layout-button');
+        const savedLayoutsList = document.getElementById('saved-layouts-list');
+        const savedLayoutsPlaceholder = document.getElementById('saved-layouts-placeholder');
         const cardBanks = document.getElementById('card-banks');
         const selectionArea = document.getElementById('selection-area');
         const selectionPlaceholder = document.getElementById('selection-placeholder');
@@ -76,25 +129,86 @@
         const errorState = document.getElementById('error-state');
         const screenshotButton = document.getElementById('screenshot-button');
 
+        let currentUser = null;
+        
         const categoryColors = {
             '音色': 'border-blue-500', 'リズム': 'border-green-500', '速度': 'border-yellow-500',
             '旋律': 'border-red-500', 'テクスチュア': 'border-purple-500', '強弱': 'border-orange-500',
             '形式': 'border-pink-500', '構成': 'border-teal-500'
         };
         const defaultColor = 'border-gray-400';
-
         const categoryDescriptions = {
-            '音色': '声や楽器などから生まれる様々な音の質のこと',
-            'リズム': '音楽の時間的なまとまりをつくったり、区分したりするもの',
-            '速度': '基準となる拍が繰り返される速さのこと',
-            '旋律': '種々の音高と音価をもった音を音楽的な表現意図のもとに連ねてできた音の線的つながり',
-            'テクスチュア': '音楽における音や声部の多様な関わり合いのこと',
-            '強弱': '基本的には音量の大小のことであり、相対的に捉えられるもの',
-            '形式': '定型化された構成法のことであり、音楽としてのまとまりのある形が一般化されたもの',
+            '音色': '声や楽器などから生まれる様々な音の質のこと', 'リズム': '音楽の時間的なまとまりをつくったり、区分したりするもの', '速度': '基準となる拍が繰り返される速さのこと',
+            '旋律': '種々の音高と音価をもった音を音楽的な表現意図のもとに連ねてできた音の線的つながり', 'テクスチュア': '音楽における音や声部の多様な関わり合いのこと',
+            '強弱': '基本的には音量の大小のことであり、相対的に捉えられるもの', '形式': '定型化された構成法のことであり、音楽としてのまとまりのある形が一般化されたもの',
             '構成': '音楽の組み立て方のこと'
         };
 
-        // --- データ取得 ---
+
+        // --- ログインとデータ管理 ---
+        function handleLogin() {
+            const savedUser = localStorage.getItem('musicCardToolUser');
+            if (savedUser) {
+                currentUser = savedUser;
+                startApp();
+            } else {
+                loginModal.classList.remove('hidden');
+            }
+        }
+
+        loginButton.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            if (username) {
+                currentUser = username;
+                localStorage.setItem('musicCardToolUser', currentUser);
+                startApp();
+            } else {
+                alert('名前を入力してください。');
+            }
+        });
+        
+        usernameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') loginButton.click();
+        });
+
+        function startApp() {
+            loginModal.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            userInfo.innerHTML = `
+                <span>こんにちは、<strong class="font-bold">${currentUser}</strong> さん</span>
+                <button id="logout-button" class="ml-2 text-blue-500 hover:underline text-xs">[ユーザー変更]</button>
+            `;
+            document.getElementById('logout-button').addEventListener('click', () => {
+                if (confirm('ユーザーを変更しますか？保存されていないデータは消える可能性があります。')) {
+                    localStorage.removeItem('musicCardToolUser');
+                    window.location.reload();
+                }
+            });
+            fetchCardData();
+            renderSavedLayouts();
+        }
+        
+        function getCustomCardsStorageKey() { return `customCards_${currentUser}`; }
+        function getLayoutsStorageKey() { return `savedLayouts_${currentUser}`; }
+
+        function loadCustomCards() { return JSON.parse(localStorage.getItem(getCustomCardsStorageKey())) || []; }
+        function saveCustomCards(cards) { localStorage.setItem(getCustomCardsStorageKey(), JSON.stringify(cards)); }
+        function loadLayouts() { return JSON.parse(localStorage.getItem(getLayoutsStorageKey())) || []; }
+        function saveLayouts(layouts) { localStorage.setItem(getLayoutsStorageKey(), JSON.stringify(layouts)); }
+
+        function addCustomCard(cardData) {
+            const customCards = loadCustomCards();
+            customCards.push(cardData);
+            saveCustomCards(customCards);
+        }
+
+        function deleteCustomCard(cardData) {
+            let customCards = loadCustomCards();
+            customCards = customCards.filter(card => !(card.Text === cardData.Text && card.CardType === cardData.CardType && card.Category === cardData.Category));
+            saveCustomCards(customCards);
+        }
+
+        // --- データ取得と描画 ---
         async function fetchCardData() {
             try {
                 const url = new URL(GOOGLE_SHEET_URL);
@@ -113,7 +227,6 @@
                 errorState.querySelector('p.text-sm').textContent = error.message;
             }
         }
-
         function parseCSV(text) {
             const lines = text.trim().split(/\r\n|\n/);
             if (lines.length < 2) return [];
@@ -130,83 +243,99 @@
             }).filter(Boolean);
         }
 
+
         function renderCards(data) {
-             const cardsByType = data.reduce((acc, card) => {
+            const customCards = loadCustomCards();
+            const allData = [...data, ...customCards.map(c => ({...c, isCustom: true}))];
+            
+            const cardsByType = allData.reduce((acc, card) => {
                 const type = card.CardType || 'その他';
                 if (!acc[type]) acc[type] = [];
                 acc[type].push(card);
                 return acc;
             }, {});
 
-            if (cardsByType['感じ']) {
-                const kanjiSection = createSection('感じカード', '音楽からどんなことを感じた？');
-                const kanjiContainer = kanjiSection.querySelector('.card-container');
-                cardsByType['感じ'].forEach(card => kanjiContainer.appendChild(createCard(card)));
-                cardBanks.appendChild(kanjiSection);
-            }
+            cardBanks.innerHTML = ''; // 描画前にリセット
 
-            if (cardsByType['特徴']) {
-                const tokuchoCards = cardsByType['特徴'];
-                const cardsByCategory = tokuchoCards.reduce((acc, card) => {
+            // 「感じカード」セクションの描画
+            const kanjiData = cardsByType['感じ'] || [];
+            const kanjiSection = createSection('感じカード', '音楽からどんなことを感じた？');
+            const kanjiContainer = kanjiSection.querySelector('.card-container');
+            kanjiData.forEach(card => kanjiContainer.appendChild(createCard(card, card.isCustom)));
+            cardBanks.appendChild(kanjiSection);
+
+
+            // 「特徴カード」セクションの描画
+            const tokuchoData = cardsByType['特徴'] || [];
+            if (tokuchoData.length > 0) {
+                 const cardsByCategory = tokuchoData.reduce((acc, card) => {
                     const category = card.Category || 'その他';
                     if (!acc[category]) acc[category] = [];
                     acc[category].push(card);
                     return acc;
                 }, {});
-                const tokuchoSection = createSection('特徴カード', '音楽のどんな特徴を聴き取った？');
+                const tokuchoSection = createSection('特徴カード', '音楽のどんな特徴を聴き取った？', false); // 追加ボタンなし
                 cardBanks.appendChild(tokuchoSection);
                 const categoryGrid = document.createElement('div');
                 categoryGrid.className = 'space-y-6';
                 tokuchoSection.appendChild(categoryGrid);
+
                 Object.keys(categoryColors).forEach(category => {
-                    if (cardsByCategory[category]) {
-                        const categorySubSection = document.createElement('div');
-                        const colorClass = categoryColors[category] || defaultColor;
-                        const description = categoryDescriptions[category] || '';
-                        const descriptionHTML = description ? `<span class="text-sm text-gray-500 font-normal ml-3">${description}</span>` : '';
-                        
-                        categorySubSection.innerHTML = `
-                            <div class="flex items-baseline mb-2 flex-wrap">
-                                <h4 class="text-lg font-bold pb-1 border-b-4 ${colorClass}">${category}</h4>
-                                ${descriptionHTML}
-                            </div>
-                            <div class="flex gap-2 items-center mb-3">
-                                <input type="text" placeholder="自由な言葉を追加..." class="custom-card-input flex-grow border-gray-300 rounded-md shadow-sm text-sm p-1.5" data-category="${category}">
-                                <button class="add-custom-card-button bg-gray-600 hover:bg-gray-700 text-white font-bold py-1.5 px-3 rounded-md text-sm" data-category="${category}">追加</button>
-                            </div>
-                        `;
-                        
-                        const container = createCardContainer(category);
-                        cardsByCategory[category].forEach(card => container.appendChild(createCard(card)));
-                        categorySubSection.appendChild(container);
-                        categoryGrid.appendChild(categorySubSection);
-                    }
+                    const categoryData = cardsByCategory[category] || [];
+                    const categorySubSection = document.createElement('div');
+                    const colorClass = categoryColors[category] || defaultColor;
+                    const description = categoryDescriptions[category] || '';
+                    const descriptionHTML = description ? `<span class="text-sm text-gray-500 font-normal ml-3">${description}</span>` : '';
+                    
+                    categorySubSection.innerHTML = `
+                        <div class="flex items-baseline mb-2 flex-wrap">
+                            <h4 class="text-lg font-bold pb-1 border-b-4 ${colorClass}">${category}</h4>
+                            ${descriptionHTML}
+                        </div>
+                        <div class="flex gap-2 items-center mb-3">
+                            <input type="text" placeholder="自由な言葉を追加..." class="custom-card-input flex-grow border-gray-300 rounded-md shadow-sm text-sm p-1.5" data-category="${category}" data-type="特徴">
+                            <button class="add-custom-card-button bg-gray-600 hover:bg-gray-700 text-white font-bold py-1.5 px-3 rounded-md text-sm" data-category="${category}" data-type="特徴">追加</button>
+                        </div>
+                    `;
+                    
+                    const container = createCardContainer(category);
+                    categoryData.forEach(card => container.appendChild(createCard(card, card.isCustom)));
+                    categorySubSection.appendChild(container);
+                    categoryGrid.appendChild(categorySubSection);
                 });
             }
         }
         
-        function createSection(title, subtitle) {
+        function createSection(title, subtitle, hasCustomInput = true) {
             const section = document.createElement('section');
             section.className = 'bg-white p-4 md:p-6 rounded-xl shadow-md';
+            let customInputHTML = '';
+            if (hasCustomInput && title === '感じカード') {
+                 customInputHTML = `
+                    <div class="flex gap-2 items-center my-3">
+                        <input type="text" placeholder="自由な言葉を追加..." class="custom-card-input flex-grow border-gray-300 rounded-md shadow-sm text-sm p-1.5" data-category="" data-type="感じ">
+                        <button class="add-custom-card-button bg-gray-600 hover:bg-gray-700 text-white font-bold py-1.5 px-3 rounded-md text-sm" data-category="" data-type="感じ">追加</button>
+                    </div>`;
+            }
+
             section.innerHTML = `
                 <h3 class="text-xl md:text-2xl font-bold text-gray-800">${title}</h3>
                 <p class="text-gray-500 mb-4">${subtitle}</p>
+                ${customInputHTML}
             `;
-            section.appendChild(createCardContainer());
+            section.appendChild(createCardContainer(title === '感じカード' ? '感じ' : ''));
             return section;
         }
-        
-        function createCardContainer(category = 'kanji') {
+
+        function createCardContainer(category = 'default') {
             const container = document.createElement('div');
             container.className = 'card-container flex flex-wrap gap-2 py-2';
             container.id = `container-${category.replace(/\s/g, '-')}`;
             return container;
         }
-
         function createCard(cardData, isCustom = false) {
             const card = document.createElement('div');
             const bgColor = isCustom ? 'bg-gray-100' : 'bg-white';
-            // カードをさらに小さくしました (w-16 h-20) + position: relative
             card.className = `card relative flex-shrink-0 w-16 h-20 ${bgColor} rounded-md shadow-md flex flex-col justify-between text-center font-semibold text-gray-700 select-none overflow-hidden text-xs`;
             
             const textContent = `<div class="p-1 flex-grow flex items-center justify-center">${cardData.Text}</div>`;
@@ -216,18 +345,10 @@
             if (cardData.CardType === '特徴' && cardData.Category) {
                 const borderColorClass = categoryColors[cardData.Category] || defaultColor;
                 const bgColorClass = borderColorClass.replace('border-', 'bg-');
-                footerContent = `
-                    <div class="px-1 py-0.5 text-[9px] text-white font-bold ${bgColorClass}">
-                        ${cardData.Category}
-                    </div>
-                `;
+                footerContent = `<div class="px-1 py-0.5 text-[9px] text-white font-bold ${bgColorClass}">${cardData.Category}</div>`;
             } else if (cardData.CardType === '感じ') {
                 const bgColorClass = defaultColor.replace('border-', 'bg-');
-                footerContent = `
-                    <div class="px-1 py-0.5 text-[9px] text-white font-bold ${bgColorClass}">
-                        感じ
-                    </div>
-                `;
+                footerContent = `<div class="px-1 py-0.5 text-[9px] text-white font-bold ${bgColorClass}">感じ</div>`;
             }
             
             card.innerHTML = deleteButton + textContent + footerContent;
@@ -235,118 +356,239 @@
             card.dataset.text = cardData.Text;
             card.dataset.type = cardData.CardType;
             card.dataset.category = cardData.Category || '';
+            if (isCustom) card.dataset.isCustom = 'true';
             return card;
         }
-        
-        document.addEventListener('DOMContentLoaded', fetchCardData);
+
 
         // --- イベントリスナー ---
+        document.addEventListener('DOMContentLoaded', handleLogin);
+
         cardBanks.addEventListener('click', e => {
-            // 「追加」ボタンのクリック
             if (e.target.classList.contains('add-custom-card-button')) {
+                const type = e.target.dataset.type;
                 const category = e.target.dataset.category;
-                const input = document.querySelector(`.custom-card-input[data-category="${category}"]`);
+                const input = document.querySelector(`.custom-card-input[data-type="${type}"][data-category="${category}"]`);
                 const inputValue = input.value.trim();
                 if (inputValue) {
-                    const cardData = { Text: inputValue, CardType: '特徴', Category: category };
-                    const newCard = createCard(cardData, true); // isCustomフラグをtrueに
-                    const container = document.getElementById(`container-${category.replace(/\s/g, '-')}`);
+                    const cardData = { Text: inputValue, CardType: type, Category: category };
+                    const newCard = createCard(cardData, true);
+                    const container = document.getElementById(`container-${type === '感じ' ? '感じ' : category.replace(/\s/g, '-')}`);
                     container.appendChild(newCard);
+                    addCustomCard(cardData);
                     input.value = '';
                 }
             }
-            // カスタムカードの削除ボタンのクリック
             else if (e.target.classList.contains('delete-custom-card')) {
-                e.stopPropagation(); // カード選択イベントの発火を防ぐ
-                e.target.closest('.card').remove();
+                e.stopPropagation();
+                const cardElement = e.target.closest('.card');
+                const cardData = { Text: cardElement.dataset.text, CardType: cardElement.dataset.type, Category: cardElement.dataset.category };
+                deleteCustomCard(cardData);
+                cardElement.remove();
             }
-            // カード自体のクリック (選択エリアに追加)
             else if (e.target.closest('.card')) {
                 addCardToSelection(e.target.closest('.card'));
             }
         });
         
-        cardBanks.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.classList.contains('custom-card-input')) {
-                const addButton = e.target.nextElementSibling;
-                addButton.click();
-            }
-        });
+        cardBanks.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('custom-card-input')) { e.target.nextElementSibling.click(); } });
+        clearButton.addEventListener('click', () => { selectionArea.innerHTML = ''; updatePlaceholder(); });
 
-        selectionArea.addEventListener('click', e => {
-            if (e.target.closest('.card')) {
-                e.target.closest('.card').remove();
-                updatePlaceholder();
-            }
-        });
-
-        clearButton.addEventListener('click', () => {
-            selectionArea.innerHTML = '';
-            updatePlaceholder();
-        });
-        
         screenshotButton.addEventListener('click', () => {
             window.scrollTo(0, 0);
-            if (selectionArea.querySelectorAll('.card').length === 0) {
-                console.log("保存するカードがありません。");
-                return; 
-            }
+            const cards = selectionArea.querySelectorAll('.card');
+            if (cards.length === 0) return;
             const isPlaceholderVisible = !selectionPlaceholder.classList.contains('hidden');
             if (isPlaceholderVisible) selectionPlaceholder.style.display = 'none';
+            const padding = 10;
+            const nameTagHeight = 20;
+            let bounds = { top: Infinity, left: Infinity, right: 0, bottom: 0 };
+            cards.forEach(card => {
+                const left = parseFloat(card.style.left) || 0;
+                const top = parseFloat(card.style.top) || 0;
+                if (left < bounds.left) bounds.left = left;
+                if (top < bounds.top) bounds.top = top;
+                if (left + card.offsetWidth > bounds.right) bounds.right = left + card.offsetWidth;
+                if (top + card.offsetHeight > bounds.bottom) bounds.bottom = top + card.offsetHeight;
+            });
             html2canvas(selectionArea, {
-                backgroundColor: '#ffffff',
+                backgroundColor: '#ffffff', x: bounds.left - padding, y: bounds.top - padding,
+                width: (bounds.right - bounds.left) + (padding * 2), height: (bounds.bottom - bounds.top) + (padding * 2) + nameTagHeight,
                 onclone: (doc) => {
                     const cloneSelectionArea = doc.getElementById('selection-area');
                     cloneSelectionArea.style.border = 'none';
-                    cloneSelectionArea.style.minHeight = 'auto';
+                    const clonePlaceholder = doc.getElementById('selection-placeholder');
+                    if(clonePlaceholder) clonePlaceholder.style.display = 'none';
+
+                    const nameTag = doc.createElement('div');
+                    nameTag.textContent = `作成者: ${currentUser}`;
+                    nameTag.style.position = 'absolute';
+                    nameTag.style.top = `${(bounds.bottom - bounds.top) + padding + 5}px`;
+                    nameTag.style.left = `${padding}px`;
+                    nameTag.style.fontSize = '10px';
+                    nameTag.style.color = '#555';
+                    cloneSelectionArea.appendChild(nameTag);
                 }
             }).then(canvas => {
                 if (isPlaceholderVisible) selectionPlaceholder.style.display = '';
                 const link = document.createElement('a');
-                link.download = '音楽鑑賞カード.png';
+                link.download = `${currentUser}さんの音楽鑑賞カード.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             });
         });
 
-        let draggedCard = null;
-        cardBanks.addEventListener('dragstart', e => {
-            if (e.target.closest('.card')) {
-                draggedCard = e.target.closest('.card');
-                setTimeout(() => { draggedCard.style.opacity = '0.5'; }, 0);
+        // --- レイアウト保存／読込 ---
+        saveLayoutButton.addEventListener('click', () => {
+            const cards = selectionArea.querySelectorAll('.card');
+            if (cards.length === 0) {
+                alert('保存するカードがありません。');
+                return;
             }
-        });
-        cardBanks.addEventListener('dragend', e => {
-            if (draggedCard) {
-                draggedCard.style.opacity = '1';
-                draggedCard = null;
-            }
-        });
-        selectionArea.addEventListener('dragover', e => { e.preventDefault(); selectionArea.classList.add('drag-over'); });
-        selectionArea.addEventListener('dragleave', () => { selectionArea.classList.remove('drag-over'); });
-        selectionArea.addEventListener('drop', e => {
-            e.preventDefault();
-            selectionArea.classList.remove('drag-over');
-            if (draggedCard) addCardToSelection(draggedCard);
+            const layoutName = prompt('この配置の名前を入力してください:', `無題の配置 ${new Date().toLocaleDateString()}`);
+            if (!layoutName) return;
+
+            const layoutData = Array.from(cards).map(card => ({
+                Text: card.dataset.text,
+                CardType: card.dataset.type,
+                Category: card.dataset.category,
+                isCustom: card.dataset.isCustom === 'true',
+                left: card.style.left,
+                top: card.style.top
+            }));
+            
+            const newLayout = { name: layoutName, date: new Date().toLocaleString('ja-JP'), cards: layoutData };
+            const layouts = loadLayouts();
+            layouts.unshift(newLayout); // 新しいものを先頭に追加
+            saveLayouts(layouts);
+            renderSavedLayouts();
         });
 
-        function addCardToSelection(originalCard) {
+        function renderSavedLayouts() {
+            const layouts = loadLayouts();
+            savedLayoutsPlaceholder.classList.toggle('hidden', layouts.length > 0);
+            savedLayoutsList.innerHTML = '';
+
+            layouts.forEach((layout, index) => {
+                const layoutEl = document.createElement('div');
+                layoutEl.className = 'bg-gray-50 p-3 rounded-lg flex justify-between items-center shadow-sm';
+                layoutEl.innerHTML = `
+                    <div>
+                        <p class="font-bold text-gray-800">${layout.name}</p>
+                        <p class="text-xs text-gray-500">保存日時: ${layout.date}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="load-layout-button bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-3 text-sm rounded" data-index="${index}">読み込み</button>
+                        <button class="delete-layout-button bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-3 text-sm rounded" data-index="${index}">削除</button>
+                    </div>
+                `;
+                savedLayoutsList.appendChild(layoutEl);
+            });
+        }
+        
+        savedLayoutsList.addEventListener('click', (e) => {
+            const button = e.target;
+            const index = button.dataset.index;
+            if (index === undefined) return;
+
+            if (button.classList.contains('load-layout-button')) {
+                 if (!confirm('現在の「選んだカード」はクリアされます。保存した配置を読み込みますか？')) return;
+                const layouts = loadLayouts();
+                const layoutToLoad = layouts[index];
+                if (layoutToLoad) {
+                    selectionArea.innerHTML = '';
+                    layoutToLoad.cards.forEach(cardData => {
+                        const newCard = createCard(cardData, cardData.isCustom);
+                        newCard.style.position = 'absolute';
+                        newCard.style.left = cardData.left;
+                        newCard.style.top = cardData.top;
+                        selectionArea.appendChild(newCard);
+                    });
+                    updatePlaceholder();
+                }
+            } else if (button.classList.contains('delete-layout-button')) {
+                if (!confirm('この配置を削除しますか？')) return;
+                let layouts = loadLayouts();
+                layouts.splice(index, 1);
+                saveLayouts(layouts);
+                renderSavedLayouts();
+            }
+        });
+        
+        // --- ドラッグ＆ドロップ、カード移動 ---
+        let draggedCard = null;
+        cardBanks.addEventListener('dragstart', e => { if (e.target.closest('.card')) { draggedCard = e.target.closest('.card'); setTimeout(() => { draggedCard.style.opacity = '0.5'; }, 0); } });
+        cardBanks.addEventListener('dragend', e => { if (draggedCard) { draggedCard.style.opacity = '1'; draggedCard = null; } });
+        selectionArea.addEventListener('dragover', e => { e.preventDefault(); selectionArea.classList.add('drag-over'); });
+        selectionArea.addEventListener('dragleave', () => { selectionArea.classList.remove('drag-over'); });
+        selectionArea.addEventListener('drop', e => { e.preventDefault(); selectionArea.classList.remove('drag-over'); if (draggedCard) addCardToSelection(draggedCard, e); });
+        function addCardToSelection(originalCard, dropEvent) {
             const newCard = originalCard.cloneNode(true);
-            // 選択エリアに追加する際に削除ボタンを消す
             const deleteButton = newCard.querySelector('.delete-custom-card');
             if(deleteButton) deleteButton.remove();
             selectionArea.appendChild(newCard);
             updatePlaceholder();
-        }
-
-        function updatePlaceholder() {
-            if (selectionArea.querySelector('.card')) {
-                selectionPlaceholder.classList.add('hidden');
+            if (dropEvent) {
+                const rect = selectionArea.getBoundingClientRect();
+                const x = dropEvent.clientX - rect.left - (newCard.offsetWidth / 2);
+                const y = dropEvent.clientY - rect.top - (newCard.offsetHeight / 2);
+                newCard.style.left = `${Math.max(0, Math.min(x, rect.width - newCard.offsetWidth))}px`;
+                newCard.style.top = `${Math.max(0, Math.min(y, rect.height - newCard.offsetHeight))}px`;
             } else {
-                selectionArea.appendChild(selectionPlaceholder);
-                selectionPlaceholder.classList.remove('hidden');
+                const gap = 10; const cardWidthWithGap = newCard.offsetWidth + gap; const cardHeightWithGap = newCard.offsetHeight + gap;
+                const containerWidth = selectionArea.clientWidth; const cardIndex = selectionArea.querySelectorAll('.card').length - 1;
+                const cardsPerRow = Math.max(1, Math.floor((containerWidth - gap) / cardWidthWithGap));
+                const col = cardIndex % cardsPerRow; const row = Math.floor(cardIndex / cardsPerRow);
+                const x = gap + col * cardWidthWithGap; const y = gap + row * cardHeightWithGap;
+                newCard.style.left = `${x}px`; newCard.style.top = `${y}px`;
             }
         }
+        function updatePlaceholder() { const hasCards = selectionArea.querySelector('.card'); selectionPlaceholder.classList.toggle('hidden', hasCards); }
+        let activeCard = null; let offsetX, offsetY;
+        selectionArea.addEventListener('mousedown', e => {
+            activeCard = e.target.closest('.card'); if (!activeCard) return;
+            if (e.detail === 2) { activeCard.remove(); updatePlaceholder(); return; }
+            e.preventDefault();
+            offsetX = e.clientX - activeCard.getBoundingClientRect().left;
+            offsetY = e.clientY - activeCard.getBoundingClientRect().top;
+            activeCard.style.zIndex = 1000;
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+        function onMouseMove(e) {
+            if (!activeCard) return;
+            const rect = selectionArea.getBoundingClientRect();
+            let x = e.clientX - rect.left - offsetX; let y = e.clientY - rect.top - offsetY;
+            x = Math.max(0, Math.min(x, rect.width - activeCard.offsetWidth));
+            y = Math.max(0, Math.min(y, rect.height - activeCard.offsetHeight));
+            activeCard.style.left = `${x}px`; activeCard.style.top = `${y}px`;
+        }
+        function onMouseUp() {
+            if (activeCard) { activeCard.style.zIndex = ''; }
+            activeCard = null;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+        exportButton.addEventListener('click', () => {
+            const customCards = loadCustomCards();
+            if (customCards.length === 0) {
+                alert('書き出すカードがありません。');
+                return;
+            }
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "CardType,Category,Text\r\n"; // CSVヘッダー
+            customCards.forEach(card => {
+                const row = [card.CardType, card.Category, card.Text].join(",");
+                csvContent += row + "\r\n";
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `追加したカード_${currentUser}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
     </script>
 </body>
 </html>
